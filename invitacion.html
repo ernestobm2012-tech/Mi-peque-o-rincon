@@ -229,6 +229,7 @@ const BG_SETS = {
     { id: 'asociacion-banderines', file: 'assets/invitacion-asociacion-banderines.jpg', label: 'Banderines' },
     { id: 'asociacion-reunion', file: 'assets/invitacion-asociacion-reunion.jpg', label: 'Reunión' },
     { id: 'asociacion-olivo', file: 'assets/invitacion-asociacion-olivo.jpg', label: 'Olivo' },
+    { id: 'asociacion-navidad', file: 'assets/invitacion-asociacion-navidad.jpg', label: 'Navidad del club' },
   ],
   navidad: [
     { id: 'navidad-guirnalda', file: 'assets/invitacion-navidad-guirnalda.jpg', label: 'Guirnalda' },
@@ -385,7 +386,7 @@ function fieldsHtmlFor(group, r){
   }
   const placeholder = isChristmas(r.event_date)
     ? (r.event_type === 'Reunión de empresa' ? 'Cena de Navidad de la empresa'
-      : r.event_type === 'Asociación' ? 'Comida de Navidad de la Asociación' : 'Cena de Navidad entre amigos')
+      : r.event_type === 'Asociación' ? 'Cena de Navidad del Club' : 'Cena de Navidad entre amigos')
     : (GENERIC_PLACEHOLDERS[r.event_type] || 'Nuestra celebración');
   return `
     <label for="inv_titulo">Título de la invitación</label>
@@ -444,7 +445,10 @@ function openBuilder(r){
   document.getElementById('builderMsg').textContent = '';
 
   renderDesignPicker();
-  selectDesign(((group === 'generico' || group === 'asociacion') && isChristmas(r.event_date) ? BG_SETS.navidad : BG_SETS[group])[0].id);
+  // En Navidad: las asociaciones empiezan con su diseño navideño y el resto de cenas y reuniones con los de Navidad.
+  const xmas = isChristmas(r.event_date);
+  selectDesign(group === 'asociacion' && xmas ? 'asociacion-navidad'
+    : (group === 'generico' && xmas ? BG_SETS.navidad : BG_SETS[group])[0].id);
 
   document.getElementById('fieldsContainer').querySelectorAll('input').forEach(input => {
     input.addEventListener('input', () => updatePreview(group, r));
