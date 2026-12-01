@@ -224,6 +224,11 @@ const BG_SETS = {
     { id: 'boda', file: 'assets/invitacion-generico-boda.jpg', label: 'Boda' },
     { id: 'fiesta', file: 'assets/invitacion-generico-fiesta.jpg', label: 'Fiesta' },
   ],
+  navidad: [
+    { id: 'navidad-guirnalda', file: 'assets/invitacion-navidad-guirnalda.jpg', label: 'Guirnalda' },
+    { id: 'navidad-bolas', file: 'assets/invitacion-navidad-bolas.jpg', label: 'Bolas de Navidad' },
+    { id: 'navidad-brindis', file: 'assets/invitacion-navidad-brindis.jpg', label: 'Brindis' },
+  ],
 };
 
 let currentBg = null;
@@ -234,7 +239,15 @@ const CATEGORY_LABELS = {
   babyshower: 'Baby shower',
   ceremonia: 'Comunión / Bautizo',
   generico: 'Otros',
+  navidad: 'Navidad',
 };
+
+// Del 1 de diciembre al 7 de enero, las comidas, cenas y reuniones (todo lo que no es
+// cumpleaños, baby shower ni ceremonia) empiezan con el diseño navideño.
+function isChristmas(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 7);
+}
 const ALL_DESIGNS = Object.entries(BG_SETS).flatMap(([group, list]) =>
   list.map(o => ({ ...o, fullLabel: `${CATEGORY_LABELS[group]} · ${o.label}` }))
 );
@@ -362,7 +375,9 @@ function fieldsHtmlFor(group, r){
       <label for="inv_fecha">Fecha</label>
       <input type="date" id="inv_fecha" value="${r.event_date}" required>`;
   }
-  const placeholder = GENERIC_PLACEHOLDERS[r.event_type] || 'Nuestra celebración';
+  const placeholder = isChristmas(r.event_date)
+    ? (r.event_type === 'Reunión de empresa' ? 'Cena de Navidad de la empresa' : 'Cena de Navidad entre amigos')
+    : (GENERIC_PLACEHOLDERS[r.event_type] || 'Nuestra celebración');
   return `
     <label for="inv_titulo">Título de la invitación</label>
     <input type="text" id="inv_titulo" placeholder="${placeholder}" required>
@@ -420,7 +435,7 @@ function openBuilder(r){
   document.getElementById('builderMsg').textContent = '';
 
   renderDesignPicker();
-  selectDesign(BG_SETS[group][0].id);
+  selectDesign((group === 'generico' && isChristmas(r.event_date) ? BG_SETS.navidad : BG_SETS[group])[0].id);
 
   document.getElementById('fieldsContainer').querySelectorAll('input').forEach(input => {
     input.addEventListener('input', () => updatePreview(group, r));
