@@ -189,12 +189,13 @@ function fmtDateLong(dateStr){
   return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-// Agrupa los tipos de evento reales (de la tabla event_types) en las 4 plantillas disponibles.
+// Agrupa los tipos de evento reales (de la tabla event_types) en las plantillas disponibles.
 const EVENT_GROUPS = {
   'Cumpleaños': 'cumpleanos',
   'Baby shower': 'babyshower',
   'Comunión': 'ceremonia',
   'Bautizo': 'ceremonia',
+  'Asociación': 'asociacion',
 };
 function groupFor(eventType){
   return EVENT_GROUPS[eventType] || 'generico';
@@ -224,6 +225,11 @@ const BG_SETS = {
     { id: 'boda', file: 'assets/invitacion-generico-boda.jpg', label: 'Boda' },
     { id: 'fiesta', file: 'assets/invitacion-generico-fiesta.jpg', label: 'Fiesta' },
   ],
+  asociacion: [
+    { id: 'asociacion-banderines', file: 'assets/invitacion-asociacion-banderines.jpg', label: 'Banderines' },
+    { id: 'asociacion-reunion', file: 'assets/invitacion-asociacion-reunion.jpg', label: 'Reunión' },
+    { id: 'asociacion-olivo', file: 'assets/invitacion-asociacion-olivo.jpg', label: 'Olivo' },
+  ],
   navidad: [
     { id: 'navidad-guirnalda', file: 'assets/invitacion-navidad-guirnalda.jpg', label: 'Guirnalda' },
     { id: 'navidad-bolas', file: 'assets/invitacion-navidad-bolas.jpg', label: 'Bolas de Navidad' },
@@ -239,6 +245,7 @@ const CATEGORY_LABELS = {
   babyshower: 'Baby shower',
   ceremonia: 'Comunión / Bautizo',
   generico: 'Otros',
+  asociacion: 'Asociaciones',
   navidad: 'Navidad',
 };
 
@@ -281,6 +288,7 @@ const GENERIC_PLACEHOLDERS = {
   'Boda': 'Boda de Marta y Carlos',
   'Grupo de amigos': 'Noche entre amigos',
   'Reunión de empresa': 'Cena de empresa',
+  'Asociación': 'Asamblea de la Asociación de Vecinos',
 };
 
 let currentReservation = null;
@@ -376,7 +384,8 @@ function fieldsHtmlFor(group, r){
       <input type="date" id="inv_fecha" value="${r.event_date}" required>`;
   }
   const placeholder = isChristmas(r.event_date)
-    ? (r.event_type === 'Reunión de empresa' ? 'Cena de Navidad de la empresa' : 'Cena de Navidad entre amigos')
+    ? (r.event_type === 'Reunión de empresa' ? 'Cena de Navidad de la empresa'
+      : r.event_type === 'Asociación' ? 'Comida de Navidad de la Asociación' : 'Cena de Navidad entre amigos')
     : (GENERIC_PLACEHOLDERS[r.event_type] || 'Nuestra celebración');
   return `
     <label for="inv_titulo">Título de la invitación</label>
@@ -435,7 +444,7 @@ function openBuilder(r){
   document.getElementById('builderMsg').textContent = '';
 
   renderDesignPicker();
-  selectDesign((group === 'generico' && isChristmas(r.event_date) ? BG_SETS.navidad : BG_SETS[group])[0].id);
+  selectDesign(((group === 'generico' || group === 'asociacion') && isChristmas(r.event_date) ? BG_SETS.navidad : BG_SETS[group])[0].id);
 
   document.getElementById('fieldsContainer').querySelectorAll('input').forEach(input => {
     input.addEventListener('input', () => updatePreview(group, r));
