@@ -1238,6 +1238,12 @@ function reservationTotal(r){
   return Math.max(0, total);
 }
 
+// Lo que factura Bea: solo la sala (con su descuento o cupón). Limpieza, menús y demás
+// extras no se facturan porque no los presta ella.
+function salaInvoiceTotal(r){
+  return Math.max(0, roomPrice(r) - Number(r.discount_amount || 0));
+}
+
 function kidsMenuRevenue(r){
   return (r.kids_menus_count || 0) * getExtraPrice('infantil');
 }
@@ -3845,7 +3851,7 @@ function applyReservationToInvoiceForm(r){
   document.getElementById('inv_name').value = r.full_name;
   document.getElementById('inv_phone').value = r.phone || '';
   document.getElementById('inv_email').value = r.email || '';
-  document.getElementById('inv_total').value = reservationTotal(r).toFixed(2);
+  document.getElementById('inv_total').value = salaInvoiceTotal(r).toFixed(2);
   document.getElementById('inv_date').value = r.event_date;
   updateInvoiceBreakdown();
 }
