@@ -1208,6 +1208,13 @@ function addDays(dateStr, n){
   return ymd(d);
 }
 
+// Días con tarifa propia (p. ej. Reyes): sus tarifas llevan day_group = 'fecha_AAAA-MM-DD'.
+// Si existe alguna activa para ese día, se usan solo esas; si no, las del grupo normal.
+function planGroupFor(dateStr){
+  const special = 'fecha_' + dateStr;
+  return ALL_PLANS.some(p => p.day_group === special) ? special : dayGroupFor(dateStr);
+}
+
 function dayGroupFor(dateStr){
   const d = new Date(dateStr + 'T00:00:00');
   const dow = d.getDay();
@@ -3500,7 +3507,9 @@ async function renderPricingPlans(){
     container.innerHTML = `<p class="empty-msg">Error cargando tarifas: ${error.message}</p>`;
     return;
   }
-  container.innerHTML = PRICING_DAY_GROUPS.map(g => {
+  const specialGroups = [...new Set((data || []).map(p => p.day_group).filter(k => k.startsWith('fecha_')))].sort()
+    .map(k => ({ key: k, label: 'Día especial: ' + new Date(k.slice(6) + 'T00:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }));
+  container.innerHTML = [...PRICING_DAY_GROUPS, ...specialGroups].map(g => {
     const rows = (data || []).filter(p => p.day_group === g.key);
     return `
       <h4 style="margin:18px 0 10px;">${g.label}</h4>
@@ -3908,7 +3917,7 @@ const newResForm = document.getElementById('newResForm');
 const newResMsg = document.getElementById('newResMsg');
 
 function renderNrPlanOptions(dateStr, selectedPlanId){
-  const group = dateStr ? dayGroupFor(dateStr) : null;
+  const group = dateStr ? planGroupFor(dateStr) : null;
   const groupPlans = group ? ALL_PLANS.filter(p => p.day_group === group) : ALL_PLANS;
   const wrap = document.getElementById('nrPlanOptions');
 

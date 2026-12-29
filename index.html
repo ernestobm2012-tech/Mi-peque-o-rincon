@@ -1343,7 +1343,15 @@ async function loadPricing(){
     lunes_jueves: { title: 'De lunes a jueves', rows: [] },
     viernes_domingo_festivos: { title: 'Viernes, sábado, domingo y vísperas de festivo', rows: [] }
   };
-  plans.forEach(p => { if(groups[p.day_group]) groups[p.day_group].rows.push(p); });
+  const todayStr = new Date().toISOString().slice(0, 10);
+  plans.forEach(p => {
+    const m = /^fecha_(\d{4}-\d{2}-\d{2})$/.exec(p.day_group);
+    if (m && m[1] >= todayStr && !groups[p.day_group]){
+      const nice = new Date(m[1] + 'T00:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+      groups[p.day_group] = { title: 'Día especial: ' + nice, rows: [] };
+    }
+    if(groups[p.day_group]) groups[p.day_group].rows.push(p);
+  });
 
   wrap.innerHTML = Object.values(groups).map(g => `
     <div class="price-card">
@@ -1393,6 +1401,13 @@ function dayGroupFor(dateStr){
   const isFestivo = FESTIVOS.has(dateStr);
   const isVisperaFestivo = FESTIVOS.has(addDays(dateStr, 1));
   return (isWeekend || isFestivo || isVisperaFestivo) ? 'viernes_domingo_festivos' : 'lunes_jueves';
+}
+
+// Días con tarifa propia (p. ej. Reyes): sus tarifas llevan day_group = 'fecha_AAAA-MM-DD'.
+// Si existe alguna activa para ese día, se usan solo esas; si no, las del grupo normal.
+function planGroupFor(dateStr){
+  const special = 'fecha_' + dateStr;
+  return ALL_PLANS.some(p => p.day_group === special) ? special : dayGroupFor(dateStr);
 }
 
 function buildCalendar(container, year, month){
@@ -1462,7 +1477,7 @@ let selectedDate = null;
 let appliedCoupon = null;
 
 function renderPlanOptions(dateStr){
-  const group = dayGroupFor(dateStr);
+  const group = planGroupFor(dateStr);
   const groupPlans = ALL_PLANS.filter(p => p.day_group === group);
   const wrap = document.getElementById('planOptions');
 
@@ -1557,8 +1572,8 @@ function openBookingModal(dateStr){
   const modal = document.getElementById('bookingModal');
 
   document.getElementById('modalDate').textContent = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  const group = dayGroupFor(dateStr);
-  document.getElementById('modalDayTag').textContent = group === 'lunes_jueves' ? 'Tarifa de lunes a jueves' : 'Tarifa de viernes, fin de semana o festivo';
+  const group = planGroupFor(dateStr);
+  document.getElementById('modalDayTag').textContent = group.startsWith('fecha_') ? 'Tarifa especial de este día' : group === 'lunes_jueves' ? 'Tarifa de lunes a jueves' : 'Tarifa de viernes, fin de semana o festivo';
 
   document.getElementById('bookingForm').reset();
   renderPlanOptions(dateStr);
