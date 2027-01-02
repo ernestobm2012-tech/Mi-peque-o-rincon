@@ -1233,6 +1233,8 @@ function getExtraPrice(keyword){
 // si no el precio de lista de la tarifa elegida.
 function roomPrice(r){
   if (r.manual_price != null && r.manual_price !== '') return Number(r.manual_price);
+  // Precio guardado al hacer la reserva: subir las tarifas no cambia las reservas ya hechas.
+  if (r.room_price != null && r.room_price !== '') return Number(r.room_price);
   const plan = ALL_PLANS.find(p => p.id === r.pricing_plan_id);
   return plan ? Number(plan.price) : 0;
 }
@@ -3927,7 +3929,7 @@ function renderNrPlanOptions(dateStr, selectedPlanId){
     return `
       <label class="plan-option">
         <span><input type="radio" name="nr_pricing_plan" value="${p.id}" data-start="${start}" data-end="${end}" ${checked?'checked':''}> ${p.label} <span style="color:var(--ink-soft); font-size:12.5px;">(${p.hours_range})</span></span>
-        <span class="amt">${formatPrice(p.price)}</span>
+        <span class="amt">${formatPrice(editingRoomPrice && p.id === editingRoomPrice.plan ? editingRoomPrice.price : p.price)}</span>
       </label>`;
   }).join('');
 
@@ -3973,6 +3975,7 @@ function nrPlanPrice(){
   const manualPrice = document.getElementById('nr_manual_price').value;
   if (manualPrice !== '') return Number(manualPrice);
   const planRadio = document.querySelector('#nrPlanOptions input[name="nr_pricing_plan"]:checked');
+  if (planRadio && editingRoomPrice && planRadio.value === editingRoomPrice.plan) return editingRoomPrice.price;
   const plan = planRadio ? ALL_PLANS.find(p => p.id === planRadio.value) : null;
   return plan ? Number(plan.price) : 0;
 }
@@ -4035,10 +4038,13 @@ document.getElementById('nrApplyCouponBtn').addEventListener('click', nrApplyCou
 
 let editingId = null;
 let editingOriginalStatus = null;
+// Tarifa y precio con los que se hizo la reserva que se está modificando.
+let editingRoomPrice = null;
 
 function openNewResModal(){
   editingId = null;
   editingOriginalStatus = null;
+  editingRoomPrice = null;
   newResForm.reset();
   syncCustomHoursState();
   document.getElementById('nrKidsMenuField').hidden = true;
@@ -4058,6 +4064,7 @@ function openNewResModal(){
 function openEditResModal(r){
   editingId = r.id;
   editingOriginalStatus = r.status;
+  editingRoomPrice = r.room_price != null ? { plan: r.pricing_plan_id, price: Number(r.room_price) } : null;
   newResForm.reset();
   newResMsg.textContent = '';
   document.getElementById('newResTitle').textContent = 'Modificar reserva';
